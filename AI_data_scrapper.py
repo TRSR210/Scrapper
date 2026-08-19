@@ -19,27 +19,26 @@ client = genai.Client(api_key=api_key)
 # 3. Utilizar uno de los modelos disponibles en tu diagnóstico
 MODEL_ID = 'gemini-2.5-flash'
 
-def procesar_juegos(archivo_entrada, archivo_salida):
+def procesar_BD(archivo_entrada, archivo_salida):
     df = pd.read_excel(archivo_entrada)
     
-    df["Resumen del Argumento"] = ""
-    df["Calificación en IMDB"] = ""
+    df["Resumen"] = ""
+    df["Clasificacion"] = ""
     
     print(f"Iniciando procesamiento de {len(df)} registros usando {MODEL_ID}...")
     
     for index, row in df.iterrows():
-        nombre_original = str(row['Nombre del Juego (Texto OCR)'])
+        nombre_original = str(row['Nombre (Texto OCR)'])
         
         if not nombre_original or nombre_original.lower() == 'nan':
             continue
             
         prompt = f"""
-        Eres un experto en bases de datos de videojuegos. Identifica el videojuego basándote en este texto extraído por OCR: "{nombre_original}".
-        Ignora palabras innecesarias como PS4, PS5, Switch, Collector's Edition, etc.
+        Eres un experto en bases de datos. Identifica el dato individual basándote en este texto extraído por OCR: "{nombre_original}".
         
         Devuelve las siguientes dos claves:
         1. "resumen": Un breve resumen del argumento en español (máximo 2 oraciones). Si no es válido, devuelve "No encontrado".
-        2. "calificacion": La calificación general estimada en plataformas como IMDb o Metacritic (ej. "8.5/10"). Si no es un juego válido, devuelve "N/D".
+        2. "clasificacion": La calificación general estimada en diversas plataformas especializadas (ej. "8.5/10")".
         """
         
         try:
@@ -58,11 +57,11 @@ def procesar_juegos(archivo_entrada, archivo_salida):
             
             # Asignar valores
             df.at[index, "Resumen del Argumento"] = datos.get("resumen", "Error de lectura")
-            df.at[index, "Calificación en IMDB"] = datos.get("calificacion", "Error de lectura")
+            df.at[index, "Clasificación"] = datos.get("clasificacion", "Error de lectura")
             
         except Exception as e:
             df.at[index, "Resumen del Argumento"] = "Error de API"
-            df.at[index, "Calificación en IMDB"] = "Error"
+            df.at[index, "Clasificacion"] = "Error"
             print(f"Error procesando '{nombre_original}': {str(e)}")
         
         # Pausa para respetar límites de cuota (Rate Limits)
@@ -78,7 +77,7 @@ def procesar_juegos(archivo_entrada, archivo_salida):
     print(f"\nProceso finalizado exitosamente. Archivo guardado como: {archivo_salida}")
 
 if __name__ == "__main__":
-    archivo_origen = "Lista_Juegos_Extraidos.xlsx"
-    archivo_destino = "Lista_Juegos_Completada.csv"
+    archivo_origen = "Lista_Extraidos.xlsx"
+    archivo_destino = "Lista_Completada.csv"
     
-    procesar_juegos(archivo_origen, archivo_destino)
+    reporte_final(archivo_origen, archivo_destino)
